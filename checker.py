@@ -1,8 +1,12 @@
 """Core logic: find missing roll numbers and mark assignments with Gemini."""
 import io
+import json
 import re
 
+import requests
 from pypdf import PdfReader
+
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 DEFAULT_INSTRUCTIONS = """Marks out of 5:
 - 3 marks: every question on the sheet is present and complete
@@ -78,3 +82,16 @@ Reply with JSON only, in this shape:
 {{"marks": <number from 0 to 5>,
   "missing_or_incomplete": [<question numbers or short names>],
   "reasons": "<why marks were lost, or 'Full marks'>"}}"""
+
+
+def ask_gemini(prompt, api_key, model):
+    """Send one prompt to Gemini and return the parsed JSON reply."""
+    body = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0, "responseMimeType": "application/json"},
+    }
+    r = requests.post(GEMINI_URL.format(model=model), json=body,
+                      headers={"x-goog-api-key": api_key}, timeout=120)
+    r.raise_for_status()
+    text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+    return json.loads(text)
