@@ -1,0 +1,32 @@
+"""Streamlit page for the instructor. Run with:  streamlit run app.py"""
+import os
+
+import streamlit as st
+
+from checker import DEFAULT_INSTRUCTIONS, find_missing
+
+st.set_page_config(page_title="Assignment Checker", layout="wide")
+st.title("Assignment Checker")
+
+with st.sidebar:
+    api_key = st.text_input("Gemini API key", value=os.environ.get("GEMINI_API_KEY", ""),
+                            type="password")
+    model = st.text_input("Model", value="gemini-3.5-flash-lite")
+    class_size = st.number_input("Class size", min_value=1, value=62)
+    delay = st.number_input("Seconds between students", min_value=0.0, value=6.0,
+                            help="Keeps under the free tier's requests-per-minute limit.")
+
+files = st.file_uploader("Student assignments (PDF, file name ends with roll number)",
+                         type="pdf", accept_multiple_files=True)
+col1, col2 = st.columns(2)
+sheet = col1.file_uploader("Question sheet (PDF)", type="pdf")
+topper = col2.file_uploader("Topper's assignment (PDF)", type="pdf")
+instructions = st.text_area("Your instructions for marking", value=DEFAULT_INSTRUCTIONS,
+                            height=180)
+
+if files:
+    missing, _, unrecognised = find_missing([f.name for f in files], class_size)
+    st.subheader(f"Not submitted ({len(missing)})")
+    st.write(", ".join(map(str, missing)) or "Everyone submitted.")
+    if unrecognised:
+        st.warning("No roll number found in: " + ", ".join(unrecognised))
