@@ -4,6 +4,13 @@ import re
 
 from pypdf import PdfReader
 
+DEFAULT_INSTRUCTIONS = """Marks out of 5:
+- 3 marks: every question on the sheet is present and complete
+  (for code questions: the code, the pasted output and the errors faced).
+- 2 marks: the format follows the topper's assignment (same sections, same order).
+Answers may differ from the topper's; do not cut marks for that.
+Use steps of 0.5."""
+
 # Lines near the top that look like a name or roll number are removed before
 # the text is sent to the AI service.
 _ID_LINE = re.compile(r"\b(name|roll|reg(istration)?\b|register|student\s*id|usn)\b", re.I)
@@ -46,3 +53,28 @@ def strip_identity(text, top_lines=15):
     lines = text.splitlines()
     head = [l for l in lines[:top_lines] if not _ID_LINE.search(l)]
     return "\n".join(head + lines[top_lines:])
+
+
+def build_prompt(instructions, questions, topper, submission):
+    return f"""You are checking one student's assignment for an instructor.
+Check two things only: that every question on the question sheet is present and
+complete, and that the assignment follows the same format as the reference
+(topper's) assignment. Apply the instructor's rules exactly, the same way for
+every student.
+
+INSTRUCTOR'S RULES:
+{instructions}
+
+QUESTION SHEET:
+{questions}
+
+REFERENCE ASSIGNMENT (topper's, for format):
+{topper}
+
+STUDENT'S ASSIGNMENT:
+{submission}
+
+Reply with JSON only, in this shape:
+{{"marks": <number from 0 to 5>,
+  "missing_or_incomplete": [<question numbers or short names>],
+  "reasons": "<why marks were lost, or 'Full marks'>"}}"""
