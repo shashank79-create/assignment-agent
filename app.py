@@ -3,7 +3,7 @@ import os
 
 import streamlit as st
 
-from checker import DEFAULT_INSTRUCTIONS, find_missing
+from checker import DEFAULT_INSTRUCTIONS, ask_gemini, check_all, find_missing, pdf_text
 
 st.set_page_config(page_title="Assignment Checker", layout="wide")
 st.title("Assignment Checker")
@@ -30,3 +30,20 @@ if files:
     st.write(", ".join(map(str, missing)) or "Everyone submitted.")
     if unrecognised:
         st.warning("No roll number found in: " + ", ".join(unrecognised))
+
+if st.button("Check and mark", type="primary",
+             disabled=not (files and sheet and topper and api_key)):
+    bar = st.progress(0.0)
+    missing, unrecognised, rows = check_all(
+        {f.name: f.getvalue() for f in files},
+        pdf_text(sheet.getvalue()), pdf_text(topper.getvalue()), instructions,
+        ask=lambda p: ask_gemini(p, api_key, model),
+        class_size=class_size, delay=delay,
+        progress=lambda i, n, roll: bar.progress(i / n, text=f"Checking roll {roll}"))
+    bar.progress(1.0, text="Done")
+    st.session_state["rows"] = rows
+
+if "rows" in st.session_state:
+    rows = st.session_state["rows"]
+    st.subheader("Marks (DRAFT: review before making them final)")
+    st.dataframe(rows, use_container_width=True, hide_index=True)
