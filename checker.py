@@ -1,5 +1,8 @@
 """Core logic: find missing roll numbers and mark assignments with Gemini."""
+import io
 import re
+
+from pypdf import PdfReader
 
 
 def roll_from_filename(filename, class_size):
@@ -27,3 +30,8 @@ def find_missing(filenames, class_size):
             by_roll.setdefault(roll, []).append(name)
     missing = [r for r in range(1, class_size + 1) if r not in by_roll]
     return missing, by_roll, unrecognised
+
+
+def pdf_text(data):
+    reader = PdfReader(io.BytesIO(data))
+    return "\n".join(page.extract_text() or "" for page in reader.pages).strip()
