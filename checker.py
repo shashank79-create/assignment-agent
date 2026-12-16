@@ -115,16 +115,25 @@ def mark_one(text, questions, topper, instructions, ask):
     return {"marks": marks, "reasons": reasons}
 
 
-def check_all(submissions, questions, topper, instructions, ask, class_size=62):
+def check_all(submissions, questions, topper, instructions, ask, class_size=62,
+              delay=0.0, progress=None):
     """submissions: {filename: pdf bytes}. Returns (missing, unrecognised, rows)."""
     missing, by_roll, unrecognised = find_missing(submissions, class_size)
     rows = []
-    for roll in sorted(by_roll):
+    for i, roll in enumerate(sorted(by_roll)):
         files = by_roll[roll]
+        if progress:
+            progress(i, len(by_roll), roll)
         if len(files) > 1:
             rows.append({"roll": roll, "file": ", ".join(files), "marks": None,
                          "reasons": "More than one file for this roll number. Check by hand."})
             continue
-        result = mark_one(pdf_text(submissions[files[0]]), questions, topper, instructions, ask)
+        try:
+            result = mark_one(pdf_text(submissions[files[0]]), questions, topper,
+                              instructions, ask)
+        except Exception as e:  # one bad file or API error must not stop the class
+            result = {"marks": None, "reasons": f"Could not check: {e}"}
         rows.append({"roll": roll, "file": files[0], **result})
+        if delay and i < len(by_roll) - 1:
+            time.sleep(delay)
     return missing, unrecognised, rows
