@@ -113,3 +113,14 @@ def mark_one(text, questions, topper, instructions, ask):
     if missing:
         reasons = f"Missing/incomplete: {', '.join(map(str, missing))}. {reasons}"
     return {"marks": marks, "reasons": reasons}
+
+
+def check_all(submissions, questions, topper, instructions, ask, class_size=62):
+    """submissions: {filename: pdf bytes}. Returns (missing, unrecognised, rows)."""
+    missing, by_roll, unrecognised = find_missing(submissions, class_size)
+    rows = []
+    for roll in sorted(by_roll):
+        name = by_roll[roll][0]
+        result = mark_one(pdf_text(submissions[name]), questions, topper, instructions, ask)
+        rows.append({"roll": roll, "file": name, **result})
+    return missing, unrecognised, rows
