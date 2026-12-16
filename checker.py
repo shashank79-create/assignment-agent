@@ -2,6 +2,7 @@
 import io
 import json
 import re
+import time
 
 import requests
 from pypdf import PdfReader
@@ -84,14 +85,18 @@ Reply with JSON only, in this shape:
   "reasons": "<why marks were lost, or 'Full marks'>"}}"""
 
 
-def ask_gemini(prompt, api_key, model):
+def ask_gemini(prompt, api_key, model, retries=4):
     """Send one prompt to Gemini and return the parsed JSON reply."""
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0, "responseMimeType": "application/json"},
     }
-    r = requests.post(GEMINI_URL.format(model=model), json=body,
-                      headers={"x-goog-api-key": api_key}, timeout=120)
-    r.raise_for_status()
-    text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-    return json.loads(text)
+    for attempt in range(retries + 1):
+        r = requests.post(GEMINI_URL.format(model=model), json=body,
+                          headers={"x-goog-api-key": api_key}, timeout=120)
+        if r.status_code in (429, 503) and attempt < retries:
+            time.sleep(30 * (attempt + 1))  # free-tier per-minute limit; wait and retry
+            continue
+        r.raise_for_status()
+        text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        return json.loads(text)
