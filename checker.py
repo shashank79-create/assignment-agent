@@ -120,7 +120,11 @@ def check_all(submissions, questions, topper, instructions, ask, class_size=62):
     missing, by_roll, unrecognised = find_missing(submissions, class_size)
     rows = []
     for roll in sorted(by_roll):
-        name = by_roll[roll][0]
-        result = mark_one(pdf_text(submissions[name]), questions, topper, instructions, ask)
-        rows.append({"roll": roll, "file": name, **result})
+        files = by_roll[roll]
+        if len(files) > 1:
+            rows.append({"roll": roll, "file": ", ".join(files), "marks": None,
+                         "reasons": "More than one file for this roll number. Check by hand."})
+            continue
+        result = mark_one(pdf_text(submissions[files[0]]), questions, topper, instructions, ask)
+        rows.append({"roll": roll, "file": files[0], **result})
     return missing, unrecognised, rows
