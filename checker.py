@@ -4,6 +4,10 @@ import re
 
 from pypdf import PdfReader
 
+# Lines near the top that look like a name or roll number are removed before
+# the text is sent to the AI service.
+_ID_LINE = re.compile(r"\b(name|roll|reg(istration)?\b|register|student\s*id|usn)\b", re.I)
+
 
 def roll_from_filename(filename, class_size):
     """Roll number from the digits at the end of the file name, or None.
@@ -35,3 +39,10 @@ def find_missing(filenames, class_size):
 def pdf_text(data):
     reader = PdfReader(io.BytesIO(data))
     return "\n".join(page.extract_text() or "" for page in reader.pages).strip()
+
+
+def strip_identity(text, top_lines=15):
+    """Drop name/roll-number lines from the first few lines of a submission."""
+    lines = text.splitlines()
+    head = [l for l in lines[:top_lines] if not _ID_LINE.search(l)]
+    return "\n".join(head + lines[top_lines:])
