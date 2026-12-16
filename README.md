@@ -49,3 +49,25 @@ The app waits 6 seconds between students and retries when the limit is hit,
 so 62 students take about 7 minutes. If the model name stops working, pick
 another Flash or Flash-Lite model from that page and type it in the left panel.
 
+## Privacy (please read)
+
+- The file name and roll number are **not** sent to the AI. Lines near the top
+  of each PDF that mention a name, roll or registration number are removed first.
+  Names written elsewhere in the text are not removed.
+- Google's terms for the **free** Gemini tier say that what is sent may be used
+  to improve Google's products and may be read by human reviewers, and ask users
+  not to send personal information. Get the college's approval before using it
+  on real student work, or use a paid key, where that does not apply.
+
+## Marks are a draft
+
+Review the table before entering marks anywhere. The AI can misjudge, and
+the instructor is the final say.
+
+## Tests
+
+```
+pip install pytest reportlab
+python -m pytest tests
+```
+The tests use made-up PDFs and a fake AI, so they need no key.
