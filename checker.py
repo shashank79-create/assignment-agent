@@ -100,3 +100,16 @@ def ask_gemini(prompt, api_key, model, retries=4):
         r.raise_for_status()
         text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
         return json.loads(text)
+
+
+def mark_one(text, questions, topper, instructions, ask):
+    """Mark one submission. `ask` takes a prompt and returns the parsed JSON."""
+    if not text:
+        return {"marks": None, "reasons": "No text found in the PDF (scanned image?). Check by hand."}
+    reply = ask(build_prompt(instructions, questions, topper, strip_identity(text)))
+    marks = min(max(float(reply.get("marks", 0)), 0.0), 5.0)
+    missing = reply.get("missing_or_incomplete") or []
+    reasons = reply.get("reasons", "")
+    if missing:
+        reasons = f"Missing/incomplete: {', '.join(map(str, missing))}. {reasons}"
+    return {"marks": marks, "reasons": reasons}
