@@ -30,3 +30,22 @@ A page opens in the browser. Paste the API key in the left panel, then:
 
 The "Not submitted" list shows as soon as the PDFs are added; it needs no AI.
 
+## How it works
+
+- **Missing list:** the last digits of each file name are the roll number
+  (the last 2 digits for a class of 62). Rolls 1 to 62 without a file are missing.
+  Files with no usable number are listed separately.
+- **Marking:** the text of each PDF is sent to Gemini with the question sheet,
+  the topper's text and the instructions, with the same prompt for every student
+  and temperature 0. Gemini returns marks, missing questions and reasons.
+- Flagged for checking by hand, never guessed: a PDF with no text (scanned),
+  two files for one roll number, or an API error.
+
+## Free tier limits
+
+The free tier allows a limited number of requests per minute and per day,
+which differ by model. See them at https://aistudio.google.com/rate-limit.
+The app waits 6 seconds between students and retries when the limit is hit,
+so 62 students take about 7 minutes. If the model name stops working, pick
+another Flash or Flash-Lite model from that page and type it in the left panel.
+
