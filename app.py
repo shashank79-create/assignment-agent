@@ -15,6 +15,7 @@ with st.sidebar:
                             type="password")
     model = st.text_input("Model", value="gemini-3.5-flash-lite")
     class_size = st.number_input("Class size", min_value=1, value=62)
+    total = st.number_input("Total marks", min_value=1, value=5)
     delay = st.number_input("Seconds between students", min_value=0.0, value=6.0,
                             help="Keeps under the free tier's requests-per-minute limit.")
 
@@ -40,14 +41,14 @@ if st.button("Check and mark", type="primary",
         {f.name: f.getvalue() for f in files},
         pdf_text(sheet.getvalue()), pdf_text(topper.getvalue()), instructions,
         ask=lambda p: ask_gemini(p, api_key, model),
-        class_size=class_size, delay=delay,
+        class_size=class_size, delay=delay, total=total,
         progress=lambda i, n, roll: bar.progress(i / n, text=f"Checking roll {roll}"))
     bar.progress(1.0, text="Done")
     st.session_state["rows"] = rows
 
 if "rows" in st.session_state:
     rows = st.session_state["rows"]
-    st.subheader("Marks (DRAFT: review before making them final)")
+    st.subheader(f"Marks out of {total} (DRAFT: review before making them final)")
     st.dataframe(rows, use_container_width=True, hide_index=True)
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=["roll", "file", "marks", "reasons"])

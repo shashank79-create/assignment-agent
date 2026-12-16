@@ -60,12 +60,11 @@ def strip_identity(text, top_lines=15):
     return "\n".join(head + lines[top_lines:])
 
 
-def build_prompt(instructions, questions, topper, submission):
+def build_prompt(instructions, questions, topper, submission, total=5):
     return f"""You are checking one student's assignment for an instructor.
-Check two things only: that every question on the question sheet is present and
-complete, and that the assignment follows the same format as the reference
-(topper's) assignment. Apply the instructor's rules exactly, the same way for
-every student.
+Mark it only by the instructor's rules below, exactly and the same way for
+every student. The question sheet and the reference (topper's) assignment are
+there for the rules to refer to.
 
 INSTRUCTOR'S RULES:
 {instructions}
@@ -80,7 +79,7 @@ STUDENT'S ASSIGNMENT:
 {submission}
 
 Reply with JSON only, in this shape:
-{{"marks": <number from 0 to 5>,
+{{"marks": <number from 0 to {total}>,
   "missing_or_incomplete": [<question numbers or short names>],
   "reasons": "<why marks were lost, or 'Full marks'>"}}"""
 
@@ -102,12 +101,12 @@ def ask_gemini(prompt, api_key, model, retries=4):
         return json.loads(text)
 
 
-def mark_one(text, questions, topper, instructions, ask):
+def mark_one(text, questions, topper, instructions, ask, total=5):
     """Mark one submission. `ask` takes a prompt and returns the parsed JSON."""
     if not text:
         return {"marks": None, "reasons": "No text found in the PDF (scanned image?). Check by hand."}
-    reply = ask(build_prompt(instructions, questions, topper, strip_identity(text)))
-    marks = min(max(float(reply.get("marks", 0)), 0.0), 5.0)
+    reply = ask(build_prompt(instructions, questions, topper, strip_identity(text), total))
+    marks = min(max(float(reply.get("marks", 0)), 0.0), float(total))
     missing = reply.get("missing_or_incomplete") or []
     reasons = reply.get("reasons", "")
     if missing:
@@ -116,7 +115,7 @@ def mark_one(text, questions, topper, instructions, ask):
 
 
 def check_all(submissions, questions, topper, instructions, ask, class_size=62,
-              delay=0.0, progress=None):
+              delay=0.0, progress=None, total=5):
     """submissions: {filename: pdf bytes}. Returns (missing, unrecognised, rows)."""
     missing, by_roll, unrecognised = find_missing(submissions, class_size)
     rows = []
@@ -130,7 +129,7 @@ def check_all(submissions, questions, topper, instructions, ask, class_size=62,
             continue
         try:
             result = mark_one(pdf_text(submissions[files[0]]), questions, topper,
-                              instructions, ask)
+                              instructions, ask, total)
         except Exception as e:  # one bad file or API error must not stop the class
             result = {"marks": None, "reasons": f"Could not check: {e}"}
         rows.append({"roll": roll, "file": files[0], **result})

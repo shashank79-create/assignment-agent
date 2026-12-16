@@ -6,7 +6,7 @@ import sys
 from reportlab.pdfgen import canvas
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from checker import check_all, find_missing, roll_from_filename  # noqa: E402
+from checker import build_prompt, check_all, find_missing, mark_one, roll_from_filename  # noqa: E402
 
 
 def make_pdf(lines):
@@ -64,3 +64,11 @@ def test_check_all_end_to_end():
     assert by_roll[58]["marks"] == 4 and "Q3" in by_roll[58]["reasons"]
     assert by_roll[12]["marks"] is None and "Check by hand" in by_roll[12]["reasons"]
     assert by_roll[33]["marks"] is None and "More than one file" in by_roll[33]["reasons"]
+
+
+def test_instructor_rules_decide_marking():
+    prompt = build_prompt("Check that answers are correct. Out of 10.", "Q1", "topper", "answer", 10)
+    assert "Check two things only" not in prompt
+    assert "Check that answers are correct" in prompt and "from 0 to 10" in prompt
+    result = mark_one("Q1 answer", "Q1", "topper", "rules", lambda p: {"marks": 8, "reasons": "ok"}, 10)
+    assert result["marks"] == 8  # not cut down to 5
