@@ -1,4 +1,6 @@
 """Streamlit page for the instructor. Run with:  streamlit run app.py"""
+import csv
+import io
 import os
 
 import streamlit as st
@@ -47,3 +49,8 @@ if "rows" in st.session_state:
     rows = st.session_state["rows"]
     st.subheader("Marks (DRAFT: review before making them final)")
     st.dataframe(rows, use_container_width=True, hide_index=True)
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=["roll", "file", "marks", "reasons"])
+    writer.writeheader()
+    writer.writerows(rows)
+    st.download_button("Download CSV", buf.getvalue(), "marks_draft.csv", "text/csv")
