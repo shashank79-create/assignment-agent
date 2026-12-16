@@ -14,3 +14,16 @@ def roll_from_filename(filename, class_size):
         return None
     roll = int(m.group(1)[-len(str(class_size)):])
     return roll if 1 <= roll <= class_size else None
+
+
+def find_missing(filenames, class_size):
+    """Return (missing rolls, {roll: [files]}, unrecognised files)."""
+    by_roll, unrecognised = {}, []
+    for name in filenames:
+        roll = roll_from_filename(name, class_size)
+        if roll is None:
+            unrecognised.append(name)
+        else:
+            by_roll.setdefault(roll, []).append(name)
+    missing = [r for r in range(1, class_size + 1) if r not in by_roll]
+    return missing, by_roll, unrecognised
