@@ -22,8 +22,8 @@ streamlit run app.py
 
 A page opens in the browser. Paste the API key in the left panel, then:
 
-1. Drop in all the student PDFs (file names must end with the roll number,
-   e.g. `CSE_58.pdf` or `AV.SC.U4AIE24058.pdf`).
+1. Drop in all the student PDFs (file names must contain the roll number,
+   e.g. `CSE_58.pdf`, `AV.SC.U4AIE24058.pdf` or `AV.SC.U4AIE24058_LAB3 (1).pdf`).
 2. Add the question sheet PDF and the topper's PDF.
 3. Write the marking rules in the instructions box. They decide everything:
    what is checked and how the marks split. Set the total in the left panel.
@@ -33,8 +33,10 @@ The "Not submitted" list shows as soon as the PDFs are added; it needs no AI.
 
 ## How it works
 
-- **Missing list:** the last digits of each file name are the roll number
-  (the last 2 digits for a class of 62). Rolls 1 to 62 without a file are missing.
+- **Missing list:** the longest run of digits in each file name is taken as
+  the roll or registration number, and its last digits are the roll number
+  (the last 2 digits for a class of 62). Extra text after it, like `_LAB3`,
+  `_FS` or a copy number such as ` (1)`, is ignored. Rolls 1 to 62 without a file are missing.
   Files with no usable number are listed separately.
 - **Marking:** the text of each PDF is sent to Gemini with the question sheet,
   the topper's text and the instructions, with the same prompt for every student

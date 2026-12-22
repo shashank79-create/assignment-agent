@@ -41,6 +41,29 @@ def test_roll_from_filename():
     assert roll_from_filename("x_99.pdf", 62) is None
 
 
+def test_roll_from_filename_with_extra_text():
+    # Real submissions often add a lab number, a copy number or a note
+    # after the registration number.
+    assert roll_from_filename("AV.SC.U4AIE24005_LAB3.pdf", 62) == 5
+    assert roll_from_filename("AV.SC.U4AIE24017-LAB-3.pdf", 62) == 17
+    assert roll_from_filename("AV.SC.U4AIE24026_3.pdf", 62) == 26
+    assert roll_from_filename("AV.SC.U4AIE24020 (2).pdf", 62) == 20
+    assert roll_from_filename("AV.SC.U4AIE24021-fs3 (1).pdf", 62) == 21
+    assert roll_from_filename("AV.SC.U4AIE24027_FS.pdf", 62) == 27
+    assert roll_from_filename("AV.SC.U4AIE24034(Week 3).pdf", 62) == 34
+    assert roll_from_filename("AV.SC.U4AIE24054....pdf", 62) == 54
+    assert roll_from_filename("CSE_A_01.pdf", 62) == 1
+
+
+def test_find_missing_with_extra_text():
+    names = ["AV.SC.U4AIE24003.pdf", "AV.SC.U4AIE24005_LAB3.pdf",
+             "AV.SC.U4AIE24009_lab3.pdf", "AV.SC.U4AIE24039 (1).pdf"]
+    missing, by_roll, unrec = find_missing(names, 62)
+    assert sorted(by_roll) == [3, 5, 9, 39]
+    assert all(len(files) == 1 for files in by_roll.values())
+    assert unrec == [] and 5 not in missing and 39 not in missing
+
+
 def test_find_missing():
     missing, by_roll, unrec = find_missing(["a_1.pdf", "b_3.pdf", "c.pdf"], 4)
     assert missing == [2, 4] and sorted(by_roll) == [1, 3] and unrec == ["c.pdf"]
