@@ -22,16 +22,21 @@ _ID_LINE = re.compile(r"\b(name|roll|reg(istration)?\b|register|student\s*id|usn
 
 
 def roll_from_filename(filename, class_size):
-    """Roll number from the digits at the end of the file name, or None.
+    """Roll number from the file name, or None.
 
-    Uses the last few digits (as many as class_size has), so both
-    'xyz_58.pdf' and 'AV.SC.U4AIE24058.pdf' give 58.
+    Takes the longest run of digits in the name (the registration or roll
+    number) and keeps its last few digits (as many as class_size has). So
+    'xyz_58.pdf', 'AV.SC.U4AIE24058.pdf', 'AV.SC.U4AIE24058_LAB3.pdf' and
+    'AV.SC.U4AIE24058 (1).pdf' all give 58. When two runs are equally long,
+    the last one wins.
     """
     stem = re.sub(r"\.pdf$", "", filename, flags=re.I).strip()
-    m = re.search(r"(\d+)$", stem)
-    if not m:
+    runs = re.findall(r"\d+", stem)
+    if not runs:
         return None
-    roll = int(m.group(1)[-len(str(class_size)):])
+    longest = max(len(r) for r in runs)
+    digits = [r for r in runs if len(r) == longest][-1]
+    roll = int(digits[-len(str(class_size)):])
     return roll if 1 <= roll <= class_size else None
 
 
